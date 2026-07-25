@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 
 app = FastAPI()
-@app.get("/")
-def dat():
-    return{"id": 1, "name": "John Doe", "email": "john.doe@example.com"}
+@app.get("/items/{item_id}")
+async def read_item(item_id: int):
+    return {"item_id": item_id}
