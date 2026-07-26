@@ -1,0 +1,22 @@
+<html>
+
+<head>
+    <title>
+        {% if title %}
+            Researchathon - {{ titles }}
+        {% else %}
+            Researchathon
+        {% endif %}
+    </title>
+</head>
+<body>
+    <h1>Welcome to Researchathon</h1>
+    <p>This is the home page.</p>
+    {% for post in posts %}
+        <div>
+            <h2>{{post.author}}</h2>
+            <p>{{post.message}}</p>
+        </div>
+    {% endfor %}
+</body>
+</html>
