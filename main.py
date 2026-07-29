@@ -25,5 +25,5 @@ def home(request: Request):
         request, 
         "home.html", 
         {"posts": posts,
-        "title":"home_page",
+        "title":"home page",
         "request": request,})

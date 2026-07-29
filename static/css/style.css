@@ -7,9 +7,6 @@
         scrollbar-width: thin;
         scrollbar-color: #8f04cf #faf9f9;
     }
-    body{
-        background-color: #0c0b0b;
-    }
     nav {
         position: fixed;
         top: 0;
@@ -20,6 +17,8 @@
         box-shadow: 0 2px 4px rgba(0, 0, 0, 0.356);
         z-index: 1000;
         text-align: center;
+        text-decoration: none;
+        color: #000000;
     }
     .myfav {
         padding-top:1%;
@@ -28,4 +27,37 @@
     .fad{
         color: black;
         padding-top: 5%;
+        margin-top: 22%;
+        margin-left: 1%;
+        position: absolute;
+    }
+    .fad2{
+    animation: fade2 1.2s infinite  ease-in-out;
+    background-color: #8f04cf;
+    color: #000000;
+    display: inline;
+    }
+    .fad2:hover{
+        background-color: #8f04cf;
+        color: #000000;
+
+    }
+    @keyframes fade2 {
+        0% {
+            background-color: #fdfcfc;
+            color: #000000;
+        }
+        50% {
+            background-color: #8f04cf;
+            color: #000000;
+        }
+        100% {
+            background-color: #fdfcfc;
+            color: #000000;
+        }
+    }
+    .no-underline {
+        text-decoration: none;
+        font-size: 30px;
+        color:white;
     }
