@@ -1,22 +1,9 @@
-<html>
-
-<head>
-    <title>
-        {% if title %}
-            Researchathon - {{ titles }}
-        {% else %}
-            Researchathon
-        {% endif %}
-    </title>
-</head>
-<body>
-    <h1>Welcome to Researchathon</h1>
-    <p>This is the home page.</p>
+{% extends "layout.html" %}
+{% block content %}
     {% for post in posts %}
-        <div>
+        <div class="myfav">
             <h2>{{post.author}}</h2>
-            <p>{{post.message}}</p>
+            <p class="lead">{{post.message}}</p>
         </div>
     {% endfor %}
-</body>
-</html>
+{% endblock content %}
