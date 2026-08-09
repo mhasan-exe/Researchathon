@@ -1,9 +1,38 @@
 {% extends "layout.html" %}
+
 {% block content %}
+
+<h1>FastAPI Blog</h1>
+<div class="bleh">
+    <h1 class="display-1">Submit Your Username</h1>
+<form action="/submit" method="POST">
+    <label for="username">Username:</label>
+    <input type="text" id="username" name="username" required>
+
+    <button type="submit">Submit</button>
+</form>
+</div>
+
+{% if posts %}
     {% for post in posts %}
-        <div class="myfav">
-            <h2>Author: {{post.author}}</h2>
-            <p class="lead">Message: {{post.message}}</p>
-        </div>
+        <article>
+            <h2>
+                <a href="/posts/{{ post.id }}">
+                    {{ post.title }}
+                </a>
+            </h2>
+
+            <p>{{ post.content }}</p>
+
+            {% if post.author %}
+                <small>By {{ post.author.username }}</small>
+            {% endif %}
+
+            <small>{{ post.date_posted }}</small>
+        </article>
     {% endfor %}
-{% endblock content %}
+{% else %}
+    <p>No posts available.</p>
+{% endif %}
+
+{% endblock %}

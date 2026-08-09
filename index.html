@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Touchless 3D Sneaker Drop</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Three.js for 3D Rendering -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    
+    <!-- MediaPipe Hands for browser-based Hand Tracking (Alternative to Python cvzone) -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+    <style>
+        ::selection {
+            background: violet;
+            color: #111111;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #050505;
+            color: white;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+        
+        /* 3D Canvas Background */
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* Hide scrollbar for a cleaner look */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #111; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #ff0055; 
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- 3D Canvas Layer -->
+    <div id="canvas-container"></div>
+
+    <!-- UI Overlay / Scrollable Content -->
+    <main class="relative z-10">
+        <!-- Hero Section -->
+        <section class="h-screen flex flex-col items-center justify-center text-center px-4">
+            <div class="bg-black/40 p-8 rounded-3xl backdrop-blur-md border border-white/10">
+                <h1 class="text-6xl md:text-8xl font-extrabold tracking-tighter mb-4 text-transparent bg-clip-text bg-gradient-to-r from-pink-500 to-cyan-400 drop-shadow-lg">
+                    NEO KICKS
+                </h1>
+                <p class="text-xl md:text-2xl text-gray-300 font-light max-w-2xl mx-auto mb-8">
+                    The future of footwear. Scroll down using your hand.
+                </p>
+                
+                <div class="inline-flex items-center gap-4 bg-white/10 px-6 py-3 rounded-full border border-white/20 animate-pulse">
+                    <svg class="w-6 h-6 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 11.5V14m0-2.5v-6a1.5 1.5 0 113 0m-3 6a1.5 1.5 0 00-3 0v2a7.5 7.5 0 0015 0v-5a1.5 1.5 0 00-3 0m-6-3V11m0-5.5v-1a1.5 1.5 0 013 0v1m0 0V11m0-5.5a1.5 1.5 0 013 0v3m0 0V11"></path>
+                    </svg>
+                    <span class="font-medium">Pinch index & thumb to grab, move hand to scroll</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Feature Section 1 -->
+        <section class="min-h-screen flex items-center justify-start px-10 md:px-32">
+            <div class="max-w-md bg-black/50 p-8 rounded-2xl backdrop-blur-sm border-l-4 border-pink-500">
+                <h2 class="text-4xl font-bold mb-4">Aerodynamic Build</h2>
+                <p class="text-gray-400 text-lg">
+                    Crafted from zero-gravity polymers. The shoe dynamically reacts to your environment, providing ultimate comfort and absolute style.
+                </p>
+            </div>
+        </section>
+
+        <!-- Feature Section 2 -->
+        <section class="min-h-screen flex items-center justify-end px-10 md:px-32">
+            <div class="max-w-md bg-black/50 p-8 rounded-2xl backdrop-blur-sm border-r-4 border-cyan-400 text-right">
+                <h2 class="text-4xl font-bold mb-4">Holographic Treads</h2>
+                <p class="text-gray-400 text-lg">
+                    Leave a trail of light wherever you go. The sole is injected with bioluminescent micro-LEDs that power themselves entirely through kinetic energy.
+                </p>
+            </div>
+        </section>
+
+        <!-- Footer / CTA -->
+        <section class="h-[70vh] flex flex-col items-center justify-center text-center">
+            <h2 class="text-5xl font-bold mb-8">Ready to step in?</h2>
+            <button class="bg-gradient-to-r from-pink-500 to-cyan-400 text-white font-bold text-xl px-12 py-4 rounded-full hover:scale-105 transition-transform shadow-[0_0_30px_rgba(255,0,85,0.4)]">
+                Pre-order Now
+            </button>
+            <p class="mt-12 text-gray-600">© 2026 Neo Kicks Corp.</p>
+        </section>
+    </main>
+
+    <!-- Picture-in-Picture Webcam View for Hand Tracking -->
+    <div class="fixed bottom-6 right-6 w-56 md:w-72 aspect-video bg-black rounded-xl overflow-hidden z-50 border-2 border-white/20 shadow-2xl transition-all duration-300" id="pip-container">
+        <!-- Hidden video element to capture feed -->
+        <video id="webcam" class="hidden" autoplay playsinline></video>
+        <!-- Canvas to draw webcam feed and skeleton -->
+        <canvas id="output_canvas" class="w-full h-full object-cover transform -scale-x-100"></canvas>
+        
+        <!-- Status Indicator -->
+        <div id="status-badge" class="absolute top-3 left-3 text-xs font-bold bg-black/70 text-white px-3 py-1.5 rounded-md flex items-center gap-2 backdrop-blur-md transition-colors">
+            <div class="w-2 h-2 rounded-full bg-yellow-400 animate-pulse" id="status-dot"></div>
+            <span id="status-text">Loading Camera...</span>
+        </div>
+    </div>
+
+    <!-- Application Logic (Three.js & MediaPipe) -->
+    <script>
+        /*******************************************************
+         * 1. THREE.JS 3D SNEAKER SETUP
+         *******************************************************/
+        const scene = new THREE.Scene();
+        // Add a subtle fog to blend into background
+        scene.fog = new THREE.Fog(0x050505, 5, 15);
+
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+        camera.position.z = 8;
+        camera.position.y = 1;
+
+        const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+        // Lighting
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
+        scene.add(ambientLight);
+
+        const dirLight1 = new THREE.DirectionalLight(0xff0055, 1.5);
+        dirLight1.position.set(5, 5, 2);
+        scene.add(dirLight1);
+
+        const dirLight2 = new THREE.DirectionalLight(0x00ffff, 1.5);
+        dirLight2.position.set(-5, 5, -2);
+        scene.add(dirLight2);
+
+        // Create an Abstract 3D Sneaker using Primitives
+        const sneakerGroup = new THREE.Group();
+
+        // Materials
+        const soleMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.9 });
+        const bodyMat = new THREE.MeshPhysicalMaterial({
+            color: 0xff0055,
+            metalness: 0.3,
+            roughness: 0.2,
+            clearcoat: 1.0,
+            clearcoatRoughness: 0.1
+        });
+        const accentMat = new THREE.MeshBasicMaterial({ color: 0x00ffff });
+        const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 });
+
+        // Sole Base
+        const sole = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.2, 3.2), soleMat);
+        sole.position.y = -0.5;
+        // Taper the sole slightly at the toe
+        sole.geometry.verticesNeedUpdate = true;
+        sneakerGroup.add(sole);
+
+        // Main Body
+        const body = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.9, 2.6), bodyMat);
+        body.position.set(0, 0.05, -0.2);
+        sneakerGroup.add(body);
+
+        // High Top Collar (Ankle part)
+        const collar = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.8, 1.2), bodyMat);
+        collar.position.set(0, 0.9, -0.9);
+        sneakerGroup.add(collar);
+
+        // Toe Cap
+        const toe = new THREE.Mesh(new THREE.CylinderGeometry(0.575, 0.575, 1.15, 32), whiteMat);
+        toe.rotateZ(Math.PI / 2);
+        toe.position.set(0, 0.05, 1.1);
+        sneakerGroup.add(toe);
+
+        // Neon Swoosh / Accent Line
+        const accentLine = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.05, 2.5), accentMat);
+        accentLine.position.set(0, -0.25, -0.1);
+        accentLine.rotation.x = -0.05;
+        sneakerGroup.add(accentLine);
+
+        // Tongue
+        const tongue = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.2, 0.2), soleMat);
+        tongue.position.set(0, 0.8, 0.2);
+        tongue.rotation.x = -0.3;
+        sneakerGroup.add(tongue);
+
+        scene.add(sneakerGroup);
+
+        // Float animation variables
+        let clock = new THREE.Clock();
+        
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // Main Animation Loop
+        function animate3D() {
+            requestAnimationFrame(animate3D);
+            const elapsedTime = clock.getElapsedTime();
+            const scrollY = window.scrollY;
+
+            // 1. Idle Hover Effect
+            sneakerGroup.position.y = Math.sin(elapsedTime * 2) * 0.15;
+            
+            // 2. Continuous idle rotation
+            sneakerGroup.rotation.y += 0.005;
+
+            // 3. Scroll-based rotation & positioning
+            // The further down you scroll, the more it flips/rotates
+            const scrollFactor = scrollY * 0.002;
+            sneakerGroup.rotation.x = scrollFactor;
+            sneakerGroup.rotation.z = Math.sin(scrollFactor) * 0.2;
+
+            renderer.render(scene, camera);
+        }
+        animate3D();
+
+
+        /*******************************************************
+         * 2. MEDIAPIPE HAND TRACKING & SCROLL LOGIC
+         *******************************************************/
+        const videoElement = document.getElementById('webcam');
+        const canvasElement = document.getElementById('output_canvas');
+        const canvasCtx = canvasElement.getContext('2d');
+        const statusBadge = document.getElementById('status-badge');
+        const statusText = document.getElementById('status-text');
+        const statusDot = document.getElementById('status-dot');
+        const pipContainer = document.getElementById('pip-container');
+
+        // Scroll state
+        let isGrabbing = false;
+        let grabStartY = 0;
+        let startScrollY = 0;
+
+        // Initialize MediaPipe Hands
+        const hands = new Hands({locateFile: (file) => {
+            return `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`;
+        }});
+        
+        hands.setOptions({
+            maxNumHands: 1,
+            modelComplexity: 1, // 0 for faster, 1 for more accurate
+            minDetectionConfidence: 0.6,
+            minTrackingConfidence: 0.6
+        });
+
+        hands.onResults(onResults);
+
+        // Process hand tracking results
+        function onResults(results) {
+            // Setup canvas
+            canvasElement.width = videoElement.videoWidth;
+            canvasElement.height = videoElement.videoHeight;
+            canvasCtx.save();
+            canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
+            
+            // Draw video feed (mirrored)
+            canvasCtx.translate(canvasElement.width, 0);
+            canvasCtx.scale(-1, 1);
+            canvasCtx.drawImage(results.image, 0, 0, canvasElement.width, canvasElement.height);
+
+            if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+                const landmarks = results.multiHandLandmarks[0];
+                
+                // Color skeleton based on state (Green = Grabbing, Cyan = Idle)
+                const skeletonColor = isGrabbing ? '#00FF00' : '#00FFFF';
+                
+                // Draw skeleton
+                drawConnectors(canvasCtx, landmarks, HAND_CONNECTIONS, {color: skeletonColor, lineWidth: 3});
+                drawLandmarks(canvasCtx, landmarks, {color: '#FFFFFF', lineWidth: 1, radius: 3});
+
+                // --- SCROLL GESTURE LOGIC (Pinch to Drag) ---
+                const indexTip = landmarks[8];
+                const thumbTip = landmarks[4];
+
+                // Calculate distance between index tip and thumb tip
+                const distance = Math.hypot(indexTip.x - thumbTip.x, indexTip.y - thumbTip.y);
+
+                // If distance is small, it's a "Pinch" / "Close Hand"
+                if (distance < 0.08) { 
+                    if (!isGrabbing) {
+                        // Just pinched! Record initial positions
+                        isGrabbing = true;
+                        grabStartY = indexTip.y;
+                        startScrollY = window.scrollY;
+                        
+                        // Update UI
+                        statusText.innerText = "Grabbing Page";
+                        statusBadge.classList.replace('bg-black/70', 'bg-green-600/90');
+                        statusDot.classList.replace('bg-green-400', 'bg-white');
+                        pipContainer.classList.add('border-green-400');
+                    } else {
+                        // Currently dragging!
+                        // Calculate how much the hand moved Y-axis since grab started
+                        // Note: MediaPipe Y-axis goes from 0 (top) to 1 (bottom).
+                        const deltaY = (indexTip.y - grabStartY);
+                        
+                        // Multiply by a sensitivity factor to control scroll speed
+                        const sensitivity = 4000; 
+                        
+                        // If hand moves down (deltaY > 0), scroll UP (subtract from start scroll).
+                        // If hand moves up (deltaY < 0), scroll DOWN (add to start scroll).
+                        window.scrollTo({
+                            top: startScrollY - (deltaY * sensitivity),
+                            behavior: 'instant' // Instant for 1-to-1 tracking feel
+                        });
+                    }
+                } else {
+                    // Hand is open
+                    if (isGrabbing) {
+                        isGrabbing = false;
+                        
+                        // Update UI
+                        statusText.innerText = "Hand Open";
+                        statusBadge.classList.replace('bg-green-600/90', 'bg-black/70');
+                        statusDot.classList.replace('bg-white', 'bg-cyan-400');
+                        pipContainer.classList.remove('border-green-400');
+                    }
+                }
+            } else {
+                // No hand detected
+                if (isGrabbing) isGrabbing = false;
+                statusText.innerText = "Show Hand";
+                statusBadge.classList.replace('bg-green-600/90', 'bg-black/70');
+                statusDot.classList.replace('bg-white', 'bg-yellow-400');
+                pipContainer.classList.remove('border-green-400');
+            }
+            
+            canvasCtx.restore();
+        }
+
+        // Initialize Camera using MediaPipe utility
+        const cameraUtils = new Camera(videoElement, {
+            onFrame: async () => {
+                await hands.send({image: videoElement});
+            },
+            width: 640,
+            height: 480
+        });
+
+        // Start Camera
+        cameraUtils.start().then(() => {
+            statusText.innerText = "Tracking Ready";
+            statusDot.classList.replace('bg-yellow-400', 'bg-cyan-400');
+            statusDot.classList.remove('animate-pulse');
+        }).catch(err => {
+            console.error(err);
+            statusText.innerText = "Camera Error";
+            statusDot.classList.replace('bg-yellow-400', 'bg-red-500');
+        });
+
+    </script>
+</body>
+</html>

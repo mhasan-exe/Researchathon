@@ -1,0 +1,19 @@
+{% extends "layout.html" %}
+
+{% block content %}
+
+<article>
+    <h1>{{ post.title }}</h1>
+
+    <p>{{ post.content }}</p>
+
+    {% if post.author %}
+        <p>Author: {{ post.author.username }}</p>
+    {% endif %}
+
+    <p>{{ post.date_posted }}</p>
+</article>
+
+<a href="/posts">← Back to posts</a>
+
+{% endblock %}
